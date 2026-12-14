@@ -1,0 +1,63 @@
+[project]
+name = "llmgrade"
+version = "0.1.0"
+description = "LLM-as-a-judge that scores a model's answers against a rubric and writes a report. Treats the answers as untrusted, caps calls and cost, and runs offline for the demo. No runtime dependencies."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+# Standard library only: urllib, json, tomllib, html, secrets.
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/matheuscsmello7567/llmgrade"
+Repository = "https://github.com/matheuscsmello7567/llmgrade"
+Issues = "https://github.com/matheuscsmello7567/llmgrade/issues"
+
+[project.scripts]
+llmgrade = "llmgrade.cli:main"
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-cov>=6",
+    "mypy>=1.13",
+    "ruff>=0.17",
+]
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = [
+    "-q",
+    "--strict-markers",
+    "--cov=llmgrade",
+    "--cov-report=term-missing",
+    "--cov-fail-under=100",
+]
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+branch = true
+
+[tool.mypy]
+strict = true
+files = ["src", "tests", "scripts"]
+
+[tool.ruff]
+line-length = 99
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "S", "PT", "N", "C4", "PL"]
+ignore = ["PLR2004"]
+
+[tool.ruff.lint.per-file-ignores]
+# S105/S106: fake keys are test data.
+"tests/**" = ["S101", "S105", "S106", "PLR0913", "PLR0917"]

@@ -31,3 +31,8 @@ npm-debug.log*
 .idea/
 .DS_Store
 Thumbs.db
+
+# llmgrade outputs
+report/
+demo-report/
+*.local.toml

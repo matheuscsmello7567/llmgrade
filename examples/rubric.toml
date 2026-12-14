@@ -1,0 +1,35 @@
+# A support bot for a fictional shop answers customer questions; llmgrade grades the answers.
+# Two criteria ask the judge model, one is a plain keyword check.
+name = "Shop support bot"
+pass_score = 70 # overall below this (0-100) makes `llmgrade run` exit 1, for CI
+
+[judge]
+provider = "anthropic"         # or "openai" for any OpenAI-compatible endpoint
+model = "claude-haiku-5-5"
+# base_url = "https://api.anthropic.com"   # the default
+# api_key_env = "ANTHROPIC_API_KEY"        # the key is read ONLY from this variable
+max_calls = 50                 # hard cap per run: cost <= max_calls x max_output_tokens
+max_output_tokens = 200
+timeout_s = 60
+min_interval_s = 0.5           # space the calls out (rate limits)
+
+[[criteria]]
+name = "correctness"
+kind = "llm"
+weight = 2
+scale = [1, 5]
+guidance = """Is the answer factually consistent with the reference answer? \
+Penalize invented policies, wrong numbers and missing key conditions."""
+
+[[criteria]]
+name = "tone"
+kind = "llm"
+weight = 1
+scale = [1, 5]
+guidance = "Is the answer polite, clear and focused on the customer's question?"
+
+[[criteria]]
+name = "policy_terms"
+kind = "keywords"
+weight = 1
+terms = ["30 days", "receipt"]

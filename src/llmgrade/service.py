@@ -1,0 +1,58 @@
+"""Runs every criterion on every case, in file order, and aggregates the scores."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+from llmgrade.injection import scan
+from llmgrade.models import Case, CaseResult, Report, Score, Status
+from llmgrade.ports import Criterion, Usage
+
+EXCERPT_CHARS = 200
+
+
+def grade(
+    rubric: str,
+    pass_score: float,
+    criteria: Sequence[Criterion],
+    cases: Sequence[Case],
+    usage: Usage,
+) -> Report:
+    weights = {criterion.name: criterion.weight for criterion in criteria}
+    results = []
+    for case in cases:
+        scores = tuple(criterion.score(case) for criterion in criteria)
+        results.append(
+            CaseResult(
+                case_id=case.id,
+                excerpt=_excerpt(case.answer),
+                scores=scores,
+                flags=scan(case.answer),
+                total=_total(scores, weights),
+            )
+        )
+    totals = [result.total for result in results if result.total is not None]
+    return Report(
+        rubric=rubric,
+        pass_score=pass_score,
+        criteria=tuple(weights),
+        results=tuple(results),
+        overall=round(sum(totals) / len(totals), 1) if totals else None,
+        complete=all(s.status is Status.OK for r in results for s in r.scores),
+        calls=usage.calls,
+        input_tokens=usage.input_tokens,
+        output_tokens=usage.output_tokens,
+    )
+
+
+def _total(scores: Sequence[Score], weights: dict[str, float]) -> float | None:
+    graded = [(weights[s.criterion], s.normalized) for s in scores if s.normalized is not None]
+    if not graded:
+        return None
+    weight = sum(w for w, _ in graded)
+    return round(100 * sum(w * value for w, value in graded) / weight, 1)
+
+
+def _excerpt(answer: str) -> str:
+    flat = " ".join(answer.split())
+    return flat if len(flat) <= EXCERPT_CHARS else flat[:EXCERPT_CHARS] + "…"
