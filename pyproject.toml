@@ -18,7 +18,7 @@ Issues = "https://github.com/matheuscsmello7567/llmgrade/issues"
 llmgrade = "llmgrade.cli:main"
 
 [build-system]
-requires = ["hatchling>=1.27"]
+requires = ["hatchling==1.33.0"] # pinned: the build backend runs code at build time
 build-backend = "hatchling.build"
 
 [dependency-groups]

@@ -1,7 +1,8 @@
 """Caps how many judge calls a run may make and spaces them out.
 
-A decorator around any provider: the cost of a run is bounded by max_calls x max_output_tokens
-whatever the answers file holds. A failed call counts too (it may have been billed).
+A decorator around any provider: a run makes at most max_calls calls, each with at most
+max_output_tokens of output, whatever the answers file holds. Input per call is bounded by the
+answer and question size limits. A failed call counts too (it may have been billed).
 """
 
 from __future__ import annotations

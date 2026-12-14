@@ -89,3 +89,9 @@ def test_keys_and_outputs_are_ignored_by_git() -> None:
     ignored = _text(ROOT / ".gitignore").splitlines()
     for pattern in (".env", ".env.*", "*.local.toml", "report/", "demo-report/"):
         assert pattern in ignored
+
+
+def test_the_build_backend_is_pinned() -> None:
+    requires = tomllib.loads(_text(ROOT / "pyproject.toml"))["build-system"]["requires"]
+    assert requires
+    assert all(re.fullmatch(r"[a-z-]+==\d+(\.\d+)+", item) for item in requires)
