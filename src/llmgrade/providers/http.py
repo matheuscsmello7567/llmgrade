@@ -62,6 +62,9 @@ class UrllibTransport:
             raise ProviderError("timeout") from error
         except (OSError, http.client.HTTPException) as error:
             raise ProviderError("network") from error
+        except (ValueError, UnicodeError):
+            # http.client refuses a header and quotes its value: drop the original error.
+            raise ProviderError("bad_request") from None
         return HttpReply(status, body)
 
 

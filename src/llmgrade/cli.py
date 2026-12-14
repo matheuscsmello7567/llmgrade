@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import sys
 import time
 from collections.abc import Mapping, Sequence
@@ -32,6 +33,7 @@ from llmgrade.service import grade
 from llmgrade.store import DirectoryStore
 
 DEFAULT_MAX_CALLS = 100
+_KEY = re.compile(r"[\x21-\x7e]{1,512}")
 
 
 class UsageError(Exception):
@@ -124,6 +126,11 @@ def _provider(
             "the rubric has llm criteria, so it needs a [judge] table (or --verdicts)"
         )
     key = environ.get(judge.api_key_env) or None
+    if key is not None and not _KEY.fullmatch(key):
+        # A stray newline would otherwise reach http.client, whose error quotes the value.
+        raise UsageError(
+            f"{judge.api_key_env} must be 1 to 512 printable ASCII characters, no spaces"
+        )
     wire = transport or UrllibTransport()
     if judge.provider == "anthropic":
         if key is None:
