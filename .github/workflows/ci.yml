@@ -57,8 +57,14 @@ jobs:
         run: uv run mypy
       - name: Test (no network, 100% coverage)
         run: uv run pytest
+      # The demo answers are graded below pass_score on purpose: exit code 1 is the pass here.
       - name: Demo end to end (offline, no API key)
-        run: uv run llmgrade run examples/rubric.toml examples/answers.jsonl --verdicts examples/verdicts.json --out demo-report
+        run: |
+          status=0
+          uv run llmgrade run examples/rubric.toml examples/answers.jsonl \
+            --verdicts examples/verdicts.json --out demo-report || status=$?
+          test "$status" -eq 1
+          test -s demo-report/report.html
       - name: Build and run the wheel
         run: |
           uv build
