@@ -95,6 +95,10 @@ def _run(
     cases = load_answers(args.answers)
     if args.max_calls is not None and not 1 <= args.max_calls <= 10000:
         raise UsageError("--max-calls must be between 1 and 10000")
+    try:  # before any paid call, so a bad --out cannot waste them
+        args.out.mkdir(parents=True, exist_ok=True)
+    except OSError as error:
+        raise UsageError(f"cannot create the report directory {args.out.name}") from error
     if rubric.needs_judge:
         budget = _provider(rubric, args, environ, transport)
     else:  # keyword criteria only: a provider that is never called

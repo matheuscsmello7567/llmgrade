@@ -264,3 +264,17 @@ def test_a_malformed_key_is_refused_without_echoing_it(tmp_path: Path, bad: str)
     assert code == 2
     assert "ANTHROPIC_API_KEY must be 1 to 512 printable ASCII characters" in err
     assert bad.strip() not in out + err
+
+
+def test_a_bad_out_directory_fails_before_any_call(tmp_path: Path) -> None:
+    taken = tmp_path / "taken"
+    taken.write_text("a file, not a directory", encoding="utf-8")
+    transport = FakeTransport([])  # any call would fail with IndexError
+    code, _, err = _run(
+        ["run", str(_rubric(tmp_path, ANTHROPIC)), str(_answers(tmp_path)), "--out", str(taken)],
+        environ={"ANTHROPIC_API_KEY": KEY},
+        transport=transport,
+    )
+    assert code == 2
+    assert "cannot create the report directory" in err
+    assert transport.calls == []
