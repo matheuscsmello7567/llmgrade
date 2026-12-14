@@ -15,6 +15,7 @@ import pytest
 
 from llmgrade.ports import ProviderError
 from llmgrade.providers.http import MAX_BODY_BYTES, UrllibTransport
+from tests.conftest import RealNetworkError
 
 SEEN: list[tuple[str, dict[str, str], bytes]] = []
 
@@ -174,3 +175,18 @@ def test_a_header_the_library_refuses_becomes_a_fixed_kind(base: str) -> None:
     assert "sk-secret" not in str(caught.value)
     assert caught.value.__cause__ is None
     assert caught.value.__suppress_context__
+
+
+def test_proxy_settings_from_the_environment_are_ignored(
+    base: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A proxy would see the key in clear text on plain-http endpoints."""
+    for name in ("HTTP_PROXY", "http_proxy", "HTTPS_PROXY", "https_proxy"):
+        monkeypatch.setenv(name, base)
+    monkeypatch.delenv("NO_PROXY", raising=False)
+    monkeypatch.delenv("no_proxy", raising=False)
+    SEEN.clear()
+    # Going direct means resolving api.example, which the test network guard refuses.
+    with pytest.raises(RealNetworkError):
+        UrllibTransport().post_json("http://api.example/ok", {"x-api-key": "k"}, {}, 5)
+    assert SEEN == []
