@@ -8,7 +8,7 @@ provider = "anthropic"         # or "openai" for any OpenAI-compatible endpoint
 model = "claude-haiku-5-5"
 # base_url = "https://api.anthropic.com"   # the default
 # api_key_env = "ANTHROPIC_API_KEY"        # the key is read ONLY from this variable
-max_calls = 50                 # hard cap per run: cost <= max_calls x max_output_tokens
+max_calls = 50                 # hard cap on calls per run (failed calls count)
 max_output_tokens = 200
 timeout_s = 60
 min_interval_s = 0.5           # space the calls out (rate limits)
