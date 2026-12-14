@@ -28,7 +28,7 @@ from llmgrade.providers.http import UrllibTransport
 from llmgrade.providers.openai_compat import OpenAICompatProvider
 from llmgrade.providers.scripted import ScriptedProvider, VerdictsError, load_verdicts
 from llmgrade.render import HtmlRenderer, JsonRenderer, MarkdownRenderer
-from llmgrade.rubric import LlmSpec, Rubric, RubricError, load_rubric
+from llmgrade.rubric import PROVIDERS, LlmSpec, Rubric, RubricError, load_rubric
 from llmgrade.service import grade
 from llmgrade.store import DirectoryStore
 
@@ -62,6 +62,11 @@ def _parser() -> argparse.ArgumentParser:
         "--verdicts", type=Path, help="answer from this JSON file instead of a model (offline)"
     )
     run.add_argument("--max-calls", type=int, help="override the rubric's judge.max_calls")
+    run.add_argument(
+        "--trust-endpoint",
+        action="store_true",
+        help="allow sending the key to the rubric's custom base_url (only for your own rubric)",
+    )
     return parser
 
 
@@ -134,6 +139,14 @@ def _provider(
         # A stray newline would otherwise reach http.client, whose error quotes the value.
         raise UsageError(
             f"{judge.api_key_env} must be 1 to 512 printable ASCII characters, no spaces"
+        )
+    custom = judge.base_url != PROVIDERS[judge.provider][0]
+    if key is not None and custom and not args.trust_endpoint:
+        # The rubric picks both the URL and the variable: a rubric changed in a pull
+        # request could send any CI secret to its own host.
+        raise UsageError(
+            f"the rubric sends {judge.api_key_env} to a custom base_url; "
+            "pass --trust-endpoint if you wrote this rubric"
         )
     wire = transport or UrllibTransport()
     if judge.provider == "anthropic":

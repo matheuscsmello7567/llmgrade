@@ -164,6 +164,13 @@ MUTATIONS = [
         "urllib.request.ProxyHandler({}), _NoRedirects)",
         "_NoRedirects)",
     ),
+    Mutation(
+        "M37",
+        "the key follows the rubric to any host",
+        "cli.py",
+        "if key is not None and custom and not args.trust_endpoint:",
+        "if False:",
+    ),
     # Rubric
     Mutation(
         "M18",
