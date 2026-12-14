@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import http.client
 import json
-import time
+import threading
 import urllib.error
 import urllib.request
 from typing import Any
@@ -49,11 +49,33 @@ class UrllibTransport:
             },
             method="POST",
         )
-        deadline = time.monotonic() + timeout
+        # One deadline for the whole exchange: DNS, connect, TLS, headers and body. Socket
+        # timeouts apply per read, so a server dripping bytes would never trip them; the
+        # exchange runs in a daemon thread and is abandoned when the deadline passes (it
+        # dies with the process; at most max_calls of them).
+        outcome: list[HttpReply | BaseException] = []
+
+        def work() -> None:
+            try:
+                outcome.append(self._exchange(request, timeout))
+            except BaseException as error:  # handed to the caller below
+                outcome.append(error)
+
+        worker = threading.Thread(target=work, name="llmgrade-http", daemon=True)
+        worker.start()
+        worker.join(timeout)
+        if not outcome:
+            raise ProviderError("timeout")
+        result = outcome[0]
+        if isinstance(result, BaseException):
+            raise result
+        return result
+
+    def _exchange(self, request: urllib.request.Request, timeout: float) -> HttpReply:
         try:
             with self._opener.open(request, timeout=timeout) as response:
                 status = response.status
-                body = _read(response, deadline)
+                body = _read(response)
         except urllib.error.HTTPError as error:
             error.close()
             return HttpReply(error.code, b"")
@@ -70,12 +92,10 @@ class UrllibTransport:
         return HttpReply(status, body)
 
 
-def _read(response: Any, deadline: float) -> bytes:
+def _read(response: Any) -> bytes:
     chunks: list[bytes] = []
     size = 0
     while True:
-        if time.monotonic() > deadline:
-            raise ProviderError("timeout")
         chunk = response.read1(_CHUNK)
         if not chunk:
             if response.length:  # the server closed before the declared length
