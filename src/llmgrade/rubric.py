@@ -241,6 +241,10 @@ def _safe_endpoint(url: str) -> bool:
     parts = urlsplit(url)
     if parts.username or parts.password or parts.query or parts.fragment or not parts.hostname:
         return False
+    try:
+        parts.port  # noqa: B018 - raises ValueError on "127.0.0.1:80.evil.com" or 99999
+    except ValueError:
+        return False
     if parts.scheme == "https":
         return True
     return parts.scheme == "http" and _is_loopback(parts.hostname)

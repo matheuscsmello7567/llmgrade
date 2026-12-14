@@ -171,3 +171,19 @@ def test_rubric_over_the_size_cap(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     monkeypatch.setattr("llmgrade.rubric.MAX_FILE_BYTES", 10)
     with pytest.raises(RubricError, match="larger than"):
         load_rubric(path)
+
+
+@pytest.mark.parametrize(
+    "url", ["http://127.0.0.1:80.evil.com", "http://localhost:80.evil.com", "https://a.test:99999"]
+)
+def test_a_base_url_with_a_bad_port_is_refused(url: str) -> None:
+    with pytest.raises(RubricError, match="base_url"):
+        parse_rubric(GOOD.replace("[judge]", f"[judge]\nbase_url = '{url}'"))
+
+
+def test_a_good_port_is_kept() -> None:
+    judge = parse_rubric(
+        GOOD.replace("[judge]", "[judge]\nbase_url = 'http://[::1]:11434/v1'")
+    ).judge
+    assert judge is not None
+    assert judge.base_url == "http://[::1]:11434/v1"
