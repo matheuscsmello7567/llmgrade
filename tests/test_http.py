@@ -165,3 +165,12 @@ def test_low_level_failures_become_fixed_kinds(
     monkeypatch.setattr(transport._opener, "open", fail)
     with pytest.raises(ProviderError, match=kind):
         transport.post_json("https://api.example/x", {}, {}, 1)
+
+
+def test_a_header_the_library_refuses_becomes_a_fixed_kind(base: str) -> None:
+    """http.client raises ValueError quoting the header value: it must not escape."""
+    with pytest.raises(ProviderError, match="bad_request") as caught:
+        UrllibTransport().post_json(f"{base}/ok", {"x-api-key": "sk-secret\nX"}, {}, 5)
+    assert "sk-secret" not in str(caught.value)
+    assert caught.value.__cause__ is None
+    assert caught.value.__suppress_context__

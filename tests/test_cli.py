@@ -252,3 +252,15 @@ def test_python_dash_m_runs_the_cli(monkeypatch: pytest.MonkeyPatch) -> None:
     with pytest.raises(SystemExit) as caught:
         runpy.run_module("llmgrade", run_name="__main__")
     assert caught.value.code == 0
+
+
+@pytest.mark.parametrize("bad", [f"{KEY}\n", f"{KEY}\rX", "sk ant", "sk-ünicode", "x" * 513])
+def test_a_malformed_key_is_refused_without_echoing_it(tmp_path: Path, bad: str) -> None:
+    code, out, err = _run(
+        ["run", str(_rubric(tmp_path, ANTHROPIC)), str(_answers(tmp_path))],
+        environ={"ANTHROPIC_API_KEY": bad},
+        transport=FakeTransport([]),
+    )
+    assert code == 2
+    assert "ANTHROPIC_API_KEY must be 1 to 512 printable ASCII characters" in err
+    assert bad.strip() not in out + err
