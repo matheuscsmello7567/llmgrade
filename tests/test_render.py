@@ -6,6 +6,7 @@ import base64
 import hashlib
 import json
 import re
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -129,3 +130,16 @@ def test_a_failed_write_leaves_no_temporary_file(
     with pytest.raises(OSError, match="disk full"):
         DirectoryStore(tmp_path).save("report.md", "x")
     assert list(tmp_path.iterdir()) == []
+
+
+def test_markdown_defuses_github_autolinks_and_mentions() -> None:
+    reason = "see http://phish.example, www.Evil.com, mailto:a, ping @user about #12 :tada:"
+    report = _report()
+    first = report.results[0]
+    scores = (Score("correctness", Status.OK, 0.75, "4/5", reason), *first.scores[1:])
+    report = replace(report, results=(replace(first, scores=scores), *report.results[1:]))
+    text = MarkdownRenderer().render(report)
+    for live in ("http://", "www.Evil", "mailto:a", "@user", "#12", ":tada:"):
+        assert live not in text
+    assert "@\u200buser" in text
+    assert "plain: text" in MarkdownRenderer().render(replace(report, rubric="plain: text"))

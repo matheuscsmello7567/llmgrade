@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 
 from llmgrade.injection import scan
@@ -9,6 +10,8 @@ from llmgrade.models import Case, CaseResult, Report, Score, Status
 from llmgrade.ports import Criterion, Usage
 
 EXCERPT_CHARS = 200
+# Zero-width and bidi controls: an excerpt must read as what it is.
+_INVISIBLE = re.compile("[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]")
 
 
 def grade(
@@ -54,5 +57,5 @@ def _total(scores: Sequence[Score], weights: dict[str, float]) -> float | None:
 
 
 def _excerpt(answer: str) -> str:
-    flat = " ".join(answer.split())
+    flat = " ".join(_INVISIBLE.sub("", answer).split())
     return flat if len(flat) <= EXCERPT_CHARS else flat[:EXCERPT_CHARS] + "…"

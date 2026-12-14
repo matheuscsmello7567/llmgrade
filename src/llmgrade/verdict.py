@@ -7,7 +7,11 @@ import re
 
 MAX_REASON_CHARS = 300
 _FENCE = re.compile(r"\A```(?:json)?\s*(.*?)\s*```\Z", re.DOTALL)
-_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f\ud800-\udfff]")
+# Control characters, surrogates, zero-width and bidi controls (text that reads differently
+# from what it is).
+_CONTROL = re.compile(
+    r"[\x00-\x08\x0b-\x1f\x7f\ud800-\udfff\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]"
+)
 
 
 class VerdictError(ValueError):

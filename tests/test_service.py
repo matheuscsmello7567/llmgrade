@@ -75,3 +75,9 @@ def test_rounding_is_stable() -> None:
     report = grade("R", 0, criteria, CASES, _Usage())
     assert [r.total for r in report.results] == [66.7, 33.3]
     assert report.overall == 50.0
+
+
+def test_invisible_and_bidi_characters_are_dropped_from_the_excerpt() -> None:
+    case = Case("a", "q", "pay\u202eevil\u200b here\u2066", None)
+    report = grade("R", 0, [_Fixed("c", 1.0, {"a": 1.0})], (case,), _Usage())
+    assert report.results[0].excerpt == "payevil here"
