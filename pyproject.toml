@@ -1,6 +1,6 @@
 [project]
 name = "llmgrade"
-version = "0.1.0"
+version = "0.1.1"
 description = "LLM-as-a-judge that scores a model's answers against a rubric and writes a report. Treats the answers as untrusted, caps calls and cost, and runs offline for the demo. No runtime dependencies."
 readme = "README.md"
 license = "MIT"
