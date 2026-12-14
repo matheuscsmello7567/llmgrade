@@ -105,7 +105,14 @@ def test_real_provider_with_the_key_from_the_environment(tmp_path: Path) -> None
     transport = FakeTransport([_ok_anthropic()])
     out_dir = tmp_path / "out"
     code, out, err = _run(
-        ["run", str(_rubric(tmp_path, ANTHROPIC)), str(_answers(tmp_path)), "--out", str(out_dir)],
+        [
+            "run",
+            str(_rubric(tmp_path, ANTHROPIC)),
+            str(_answers(tmp_path)),
+            "--out",
+            str(out_dir),
+            "--trust-endpoint",
+        ],
         environ={"ANTHROPIC_API_KEY": KEY},
         transport=transport,
     )
@@ -125,6 +132,7 @@ def test_failed_calls_never_print_the_key(tmp_path: Path) -> None:
             str(_answers(tmp_path)),
             "--out",
             str(tmp_path / "o"),
+            "--trust-endpoint",
         ],
         environ={"ANTHROPIC_API_KEY": KEY},
         transport=transport,
@@ -168,6 +176,7 @@ def test_openai_key_is_used_when_set(tmp_path: Path) -> None:
             str(_answers(tmp_path)),
             "--out",
             str(tmp_path / "o"),
+            "--trust-endpoint",
         ],
         environ={"OPENAI_API_KEY": KEY},
         transport=transport,
@@ -278,3 +287,35 @@ def test_a_bad_out_directory_fails_before_any_call(tmp_path: Path) -> None:
     assert code == 2
     assert "cannot create the report directory" in err
     assert transport.calls == []
+
+
+@pytest.mark.parametrize("judge", [ANTHROPIC, OPENAI])
+def test_a_key_goes_to_a_custom_endpoint_only_when_trusted(tmp_path: Path, judge: str) -> None:
+    """A pull request could point base_url at its own host and api_key_env at any secret."""
+    transport = FakeTransport([])
+    code, _, err = _run(
+        ["run", str(_rubric(tmp_path, judge)), str(_answers(tmp_path))],
+        environ={"ANTHROPIC_API_KEY": KEY, "OPENAI_API_KEY": KEY},
+        transport=transport,
+    )
+    assert code == 2
+    assert "--trust-endpoint" in err
+    assert transport.calls == []
+
+
+def test_the_default_endpoint_needs_no_trust_flag(tmp_path: Path) -> None:
+    judge = '[judge]\nprovider = "anthropic"\nmodel = "m"\n'
+    transport = FakeTransport([_ok_anthropic()])
+    code, _, _ = _run(
+        [
+            "run",
+            str(_rubric(tmp_path, judge)),
+            str(_answers(tmp_path)),
+            "--out",
+            str(tmp_path / "o"),
+        ],
+        environ={"ANTHROPIC_API_KEY": KEY},
+        transport=transport,
+    )
+    assert code == 0
+    assert transport.calls[0][0] == "https://api.anthropic.com/v1/messages"

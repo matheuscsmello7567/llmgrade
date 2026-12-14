@@ -62,6 +62,8 @@ model = "llama3.1"
 base_url = "http://localhost:11434/v1"   # plain http is accepted only for localhost
 ```
 
+A key is sent only to the provider's official endpoint unless you add `--trust-endpoint` (for your own rubric, for example a key for an OpenAI-compatible gateway).
+
 The answers file is JSON Lines, one object per line: `{"id": "...", "question": "...", "answer": "...", "reference": "..."}` (`reference` optional). In CI, store the key as a repository secret and pass it as an environment variable; `llmgrade` exits 1 below `pass_score`.
 
 ## Threat model
@@ -80,8 +82,9 @@ The answers file is JSON Lines, one object per line: `{"id": "...", "question": 
 | Path tricks in report names | The store writes only plain file names inside `--out`, atomically. |
 | A compromised dependency | No runtime dependencies. Dev tools locked in `uv.lock`; Actions pinned to commit SHAs; pre-commit hooks frozen to SHAs; Dependabot waits 7 days before proposing a release. CI never holds an API key. |
 | The workflow token is abused | `permissions: {}` by default and `contents: read` per job; checkouts with `persist-credentials: false`; zizmor lints the workflows. |
+| A rubric changed in a pull request sends a CI secret to its own host (`base_url` + `api_key_env`) | A key is sent only to the provider's official endpoint. A custom `base_url` with a key needs `--trust-endpoint` on the command line, which a rubric cannot set. |
 
-Out of scope: a malicious rubric (whoever writes it chooses the endpoint and the model), and the judge provider itself.
+Out of scope: the judge provider itself, and a rubric you run with `--trust-endpoint` without reading it.
 
 ## Stack
 
