@@ -126,8 +126,8 @@ MUTATIONS = [
         "M13",
         "no overall deadline (slow drip wins)",
         "providers/http.py",
-        "if time.monotonic() > deadline:",
-        "if False:",
+        "worker.join(timeout)",
+        "worker.join()",
     ),
     Mutation(
         "M14",

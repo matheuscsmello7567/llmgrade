@@ -41,6 +41,15 @@ class _Handler(BaseHTTPRequestHandler):
         elif self.path == "/slow":
             time.sleep(1.5)
             self._send(200, b"{}")
+        elif self.path == "/slow-headers":
+            try:
+                for byte in b"HTTP/1.1 200 OK\r\nX-Pad: aaaaaaaaaa\r\n":
+                    self.wfile.write(bytes([byte]))
+                    self.wfile.flush()
+                    time.sleep(0.1)
+            except OSError:
+                return
+            self.close_connection = True
         elif self.path in ("/drip", "/stall", "/cut"):
             self.send_response(200)
             self.send_header("Content-Length", "10")
@@ -190,3 +199,10 @@ def test_proxy_settings_from_the_environment_are_ignored(
     with pytest.raises(RealNetworkError):
         UrllibTransport().post_json("http://api.example/ok", {"x-api-key": "k"}, {}, 5)
     assert SEEN == []
+
+
+def test_headers_dripping_in_hit_the_same_deadline(base: str) -> None:
+    start = time.monotonic()
+    with pytest.raises(ProviderError, match="timeout"):
+        UrllibTransport().post_json(f"{base}/slow-headers", {}, {}, 1.0)
+    assert time.monotonic() - start < 1.8
