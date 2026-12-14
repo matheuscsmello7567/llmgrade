@@ -112,8 +112,8 @@ MUTATIONS = [
         "M11",
         "redirects followed (the key goes to another host)",
         "providers/http.py",
-        "urllib.request.build_opener(_NoRedirects)",
-        "urllib.request.build_opener()",
+        "urllib.request.ProxyHandler({}), _NoRedirects)",
+        "urllib.request.ProxyHandler({}))",
     ),
     Mutation(
         "M12",
@@ -156,6 +156,13 @@ MUTATIONS = [
         "providers/anthropic.py",
         '"temperature": 0,',
         '"temperature": 1,',
+    ),
+    Mutation(
+        "M36",
+        "proxy settings from the environment honoured",
+        "providers/http.py",
+        "urllib.request.ProxyHandler({}), _NoRedirects)",
+        "_NoRedirects)",
     ),
     # Rubric
     Mutation(

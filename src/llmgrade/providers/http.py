@@ -4,6 +4,7 @@
 - Error bodies are not read: a provider may echo the request, key included.
 - One deadline covers the whole exchange, also against a server that drips a byte at a time.
 - Replies are capped at MAX_BODY_BYTES.
+- Proxy settings are ignored.
 """
 
 from __future__ import annotations
@@ -30,7 +31,8 @@ class _NoRedirects(urllib.request.HTTPRedirectHandler):
 
 class UrllibTransport:
     def __init__(self) -> None:
-        self._opener = urllib.request.build_opener(_NoRedirects)
+        # No proxies from the environment or the registry: one would see plain-http keys.
+        self._opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirects)
 
     def post_json(
         self, url: str, headers: dict[str, str], payload: dict[str, Any], timeout: float
