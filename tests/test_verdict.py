@@ -55,3 +55,7 @@ def test_surrogates_are_dropped_from_the_reason() -> None:
 def test_deep_nesting_is_invalid_not_a_crash() -> None:
     with pytest.raises(VerdictError):
         parse_verdict("[" * 200_000, 1, 5)
+
+
+def test_bidi_controls_are_dropped_from_the_reason() -> None:
+    assert parse_verdict('{"score": 3, "reason": "a\\u202eb\\u200dc"}', 1, 5) == (3, "abc")

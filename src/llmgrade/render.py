@@ -26,6 +26,10 @@ STYLE = (
 _STYLE_HASH = base64.b64encode(hashlib.sha256(STYLE.encode()).digest()).decode()
 CSP = f"default-src 'none'; style-src 'sha256-{_STYLE_HASH}'; base-uri 'none'; form-action 'none'"
 _MD_SPECIAL = re.compile(r"([\\`*_\[\]()#!|~])")
+# GitHub turns these into links, mentions, issue references and emoji even when escaped;
+# a zero-width space after the trigger defuses them.
+_ZWSP = "\u200b"
+_AUTOLINK = re.compile(r"(?i)(@|#(?=\w)|:(?=[/\w])|\bwww\.)")
 _INCOMPLETE = "Incomplete: some scores are errors, invalid or skipped, so the run fails."
 
 
@@ -47,6 +51,7 @@ def _cell(result: CaseResult, criterion: str) -> str:
 def _md(text: str) -> str:
     flat = " ".join(text.split())
     flat = flat.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    flat = _AUTOLINK.sub(lambda match: match.group(0) + _ZWSP, flat)
     return _MD_SPECIAL.sub(r"\\\1", flat)
 
 
