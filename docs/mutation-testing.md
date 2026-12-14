@@ -6,7 +6,7 @@ Each mutation is a bug someone could plausibly write: a defense against prompt i
 
 ## Run of 2026-12-14
 
-35 of 35 mutations killed
+37 of 37 mutations killed
 
 | # | Mutation | File | Killed by (first failing test) |
 | --- | --- | --- | --- |
@@ -27,6 +27,8 @@ Each mutation is a bug someone could plausibly write: a defense against prompt i
 | M15 | any URL scheme accepted | `src/llmgrade/providers/http.py` | test_http.py::test_only_http_and_https_are_allowed |
 | M16 | rate limit not told apart | `src/llmgrade/providers/common.py` | test_providers.py::test_http_errors_become_fixed_kinds[AnthropicProvider-429-rate_limited] |
 | M17 | temperature not pinned to 0 | `src/llmgrade/providers/anthropic.py` | test_providers.py::test_anthropic_request_and_reply |
+| M36 | proxy settings from the environment honoured | `src/llmgrade/providers/http.py` | test_http.py::test_proxy_settings_from_the_environment_are_ignored |
+| M37 | the key follows the rubric to any host | `src/llmgrade/cli.py` | test_cli.py::test_a_key_goes_to_a_custom_endpoint_only_when_trusted[[judge]\nprovider |
 | M18 | plain http allowed to any host (key in clear) | `src/llmgrade/rubric.py` | test_rubric.py::test_bad_rubrics_are_refused_with_the_key_named[change9-base_url: |
 | M19 | credentials allowed in base_url | `src/llmgrade/rubric.py` | test_rubric.py::test_bad_rubrics_are_refused_with_the_key_named[change10-base_url: |
 | M20 | unknown rubric keys accepted | `src/llmgrade/rubric.py` | test_rubric.py::test_bad_rubrics_are_refused_with_the_key_named[change0-unknown |
