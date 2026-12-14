@@ -7,7 +7,7 @@ import re
 
 MAX_REASON_CHARS = 300
 _FENCE = re.compile(r"\A```(?:json)?\s*(.*?)\s*```\Z", re.DOTALL)
-_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
+_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f\ud800-\udfff]")
 
 
 class VerdictError(ValueError):
@@ -21,7 +21,7 @@ def parse_verdict(text: str, low: int, high: int) -> tuple[int, str]:
         body = fenced.group(1)
     try:
         data = json.loads(body)
-    except json.JSONDecodeError as error:
+    except (json.JSONDecodeError, RecursionError) as error:
         raise VerdictError("the reply is not a single JSON object") from error
     if not isinstance(data, dict) or set(data) != {"score", "reason"}:
         raise VerdictError("the reply must have exactly the keys score and reason")

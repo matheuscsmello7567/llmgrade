@@ -71,3 +71,24 @@ def test_too_many_answers_are_refused() -> None:
     lines = [_line(id=f"c{i}", question="q", answer="a") for i in range(1001)]
     with pytest.raises(AnswersError, match="at most 1000 answers"):
         parse_answers("\n".join(lines))
+
+
+def test_lone_surrogates_are_refused() -> None:
+    """json.loads accepts them; writing the report later would crash after the calls."""
+    with pytest.raises(AnswersError, match="line 1: answer must be valid Unicode"):
+        parse_answers(_line(id="x", question="q", answer="a\ud800b"))
+
+
+def test_deep_nesting_is_a_json_error_not_a_crash() -> None:
+    with pytest.raises(AnswersError, match="line 1: not valid JSON"):
+        parse_answers("[" * 200_000)
+
+
+def test_a_file_over_the_size_cap_is_not_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "a.jsonl"
+    path.write_text(_line(id="x", question="q", answer="a") + "\n", encoding="utf-8")
+    monkeypatch.setattr("llmgrade.answers.MAX_FILE_BYTES", 10)
+    with pytest.raises(AnswersError, match="larger than"):
+        load_answers(path)

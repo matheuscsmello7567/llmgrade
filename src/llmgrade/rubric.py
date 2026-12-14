@@ -25,6 +25,7 @@ MAX_SCALE_SPAN = 10
 _NAME = re.compile(r"[A-Za-z0-9_.-]{1,64}")
 _ENV = re.compile(r"[A-Z_][A-Z0-9_]{0,63}")
 _LOOPBACK_NAMES = {"localhost"}
+MAX_FILE_BYTES = 1024 * 1024
 
 
 class RubricError(ValueError):
@@ -127,6 +128,8 @@ class _Table:
 
 def load_rubric(path: Path) -> Rubric:
     try:
+        if path.stat().st_size > MAX_FILE_BYTES:
+            raise RubricError(f"the rubric is larger than {MAX_FILE_BYTES} bytes")
         text = path.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as error:
         raise RubricError(f"cannot read the rubric {path.name}") from error
@@ -136,7 +139,7 @@ def load_rubric(path: Path) -> Rubric:
 def parse_rubric(text: str) -> Rubric:
     try:
         data = tomllib.loads(text)
-    except tomllib.TOMLDecodeError as error:
+    except (tomllib.TOMLDecodeError, RecursionError) as error:
         raise RubricError("the rubric is not valid TOML") from error
     root = _Table(data, "")
     name = root.text("name", 100)
