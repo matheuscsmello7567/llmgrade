@@ -240,8 +240,8 @@ MUTATIONS = [
         "M27",
         "weights ignored",
         "service.py",
-        "return round(100 * sum(w * value for w, value in graded) / weight, 1)",
-        "return round(100 * sum(value for _, value in graded) / len(graded), 1)",
+        "return 100 * sum(w * value for w, value in graded) / weight",
+        "return 100 * sum(value for _, value in graded) / len(graded)",
     ),
     Mutation(
         "M28",
