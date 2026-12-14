@@ -46,3 +46,12 @@ def test_reason_is_cleaned_and_capped() -> None:
 def test_anything_else_is_invalid(text: str) -> None:
     with pytest.raises(VerdictError):
         parse_verdict(text, 1, 5)
+
+
+def test_surrogates_are_dropped_from_the_reason() -> None:
+    assert parse_verdict('{"score": 3, "reason": "a\\ud800b"}', 1, 5) == (3, "ab")
+
+
+def test_deep_nesting_is_invalid_not_a_crash() -> None:
+    with pytest.raises(VerdictError):
+        parse_verdict("[" * 200_000, 1, 5)

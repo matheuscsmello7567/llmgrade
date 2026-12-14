@@ -186,3 +186,18 @@ def test_bad_verdict_files(tmp_path: Path, text: str) -> None:
 def test_missing_verdict_file(tmp_path: Path) -> None:
     with pytest.raises(VerdictsError, match="cannot read"):
         load_verdicts(tmp_path / "none.json")
+
+
+def test_deeply_nested_verdict_file(tmp_path: Path) -> None:
+    path = tmp_path / "v.json"
+    path.write_text("[" * 200_000, encoding="utf-8")
+    with pytest.raises(VerdictsError, match="not valid JSON"):
+        load_verdicts(path)
+
+
+def test_verdict_file_over_the_size_cap(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    path = tmp_path / "v.json"
+    path.write_text("{}", encoding="utf-8")
+    monkeypatch.setattr("llmgrade.providers.scripted.MAX_FILE_BYTES", 1)
+    with pytest.raises(VerdictsError, match="larger than"):
+        load_verdicts(path)

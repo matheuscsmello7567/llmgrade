@@ -12,8 +12,10 @@ from llmgrade.models import Case
 MAX_ANSWERS = 1000
 MAX_ANSWER_CHARS = 20_000
 MAX_QUESTION_CHARS = 5_000
+MAX_FILE_BYTES = 64 * 1024 * 1024
 _ID = re.compile(r"[A-Za-z0-9_.-]{1,64}")
 _KEYS = {"id", "question", "answer", "reference"}
+_SURROGATE = re.compile(r"[\ud800-\udfff]")
 
 
 class AnswersError(ValueError):
@@ -22,6 +24,8 @@ class AnswersError(ValueError):
 
 def load_answers(path: Path) -> tuple[Case, ...]:
     try:
+        if path.stat().st_size > MAX_FILE_BYTES:
+            raise AnswersError(f"the answers file is larger than {MAX_FILE_BYTES} bytes")
         text = path.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as error:
         raise AnswersError(f"cannot read the answers {path.name}") from error
@@ -49,7 +53,7 @@ def parse_answers(text: str) -> tuple[Case, ...]:
 def _case(line: str, where: str) -> Case:
     try:
         data: Any = json.loads(line)
-    except json.JSONDecodeError as error:
+    except (json.JSONDecodeError, RecursionError) as error:
         raise AnswersError(f"{where}: not valid JSON") from error
     if not isinstance(data, dict):
         raise AnswersError(f"{where}: must be a JSON object")
@@ -77,4 +81,6 @@ def _text(value: object, where: str, limit: int) -> str:
         raise AnswersError(f"{where} must be a string")
     if not 1 <= len(value) <= limit:
         raise AnswersError(f"{where} must be 1 to {limit} characters")
+    if _SURROGATE.search(value):
+        raise AnswersError(f"{where} must be valid Unicode (no lone surrogates)")
     return value

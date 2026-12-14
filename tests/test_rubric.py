@@ -158,3 +158,16 @@ def test_error_never_repeats_the_rejected_value() -> None:
     with pytest.raises(RubricError) as caught:
         parse_rubric(GOOD.replace("[judge]", f"[judge]\nbase_url = '{secret}'"))
     assert "hunter2" not in str(caught.value)
+
+
+def test_deep_nesting_is_a_rubric_error() -> None:
+    with pytest.raises(RubricError, match="not valid TOML"):
+        parse_rubric("x = " + "[" * 200_000)
+
+
+def test_rubric_over_the_size_cap(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    path = tmp_path / "r.toml"
+    path.write_text(GOOD, encoding="utf-8")
+    monkeypatch.setattr("llmgrade.rubric.MAX_FILE_BYTES", 10)
+    with pytest.raises(RubricError, match="larger than"):
+        load_rubric(path)

@@ -12,6 +12,7 @@ from typing import Any
 from llmgrade.ports import Completion, CompletionRequest, ProviderError
 
 MAX_VERDICTS = 20_000
+MAX_FILE_BYTES = 16 * 1024 * 1024
 
 
 class VerdictsError(ValueError):
@@ -32,10 +33,12 @@ class ScriptedProvider:
 
 def load_verdicts(path: Path) -> dict[str, Any]:
     try:
+        if path.stat().st_size > MAX_FILE_BYTES:
+            raise VerdictsError(f"the verdicts file is larger than {MAX_FILE_BYTES} bytes")
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError) as error:
         raise VerdictsError(f"cannot read the verdicts {path.name}") from error
-    except json.JSONDecodeError as error:
+    except (json.JSONDecodeError, RecursionError) as error:
         raise VerdictsError("the verdicts file is not valid JSON") from error
     if not isinstance(data, dict) or len(data) > MAX_VERDICTS:
         raise VerdictsError("the verdicts file must be one JSON object")
