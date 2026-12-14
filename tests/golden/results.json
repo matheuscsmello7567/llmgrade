@@ -8,7 +8,7 @@
   ],
   "input_tokens": 0,
   "output_tokens": 0,
-  "overall": 45.3,
+  "overall": 45.3125,
   "pass_score": 70.0,
   "passed": false,
   "results": [
@@ -68,7 +68,7 @@
           "status": "ok"
         }
       ],
-      "total": 31.2
+      "total": 31.25
     },
     {
       "case_id": "refund-rude",

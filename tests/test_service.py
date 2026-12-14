@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import pytest
+
 from llmgrade.models import Case, Score, Status
 from llmgrade.service import grade
 
@@ -70,14 +72,26 @@ def test_a_case_with_no_ok_score_has_no_total() -> None:
     assert not report.passed
 
 
-def test_rounding_is_stable() -> None:
+def test_totals_are_exact() -> None:
     criteria = [_Fixed("c", 1.0, {"a": 2 / 3, "b": 1 / 3})]
     report = grade("R", 0, criteria, CASES, _Usage())
-    assert [r.total for r in report.results] == [66.7, 33.3]
-    assert report.overall == 50.0
+    assert [r.total for r in report.results] == pytest.approx([200 / 3, 100 / 3])
+    assert report.overall == pytest.approx(50.0)
 
 
 def test_invisible_and_bidi_characters_are_dropped_from_the_excerpt() -> None:
     case = Case("a", "q", "pay\u202eevil\u200b here\u2066", None)
     report = grade("R", 0, [_Fixed("c", 1.0, {"a": 1.0})], (case,), _Usage())
     assert report.results[0].excerpt == "payevil here"
+
+
+def test_a_near_perfect_run_does_not_pass_a_perfect_bar() -> None:
+    """99.999 must not be rounded up to 100 before the pass check."""
+    criteria = [
+        _Fixed("big", 100.0, {"a": 1.0, "b": 1.0}),
+        _Fixed("tiny", 0.001, {"a": 0.0, "b": 0.0}),
+    ]
+    report = grade("R", 100, criteria, CASES, _Usage())
+    assert report.overall is not None
+    assert report.overall < 100
+    assert not report.passed

@@ -1,4 +1,8 @@
-"""Runs every criterion on every case, in file order, and aggregates the scores."""
+"""Runs every criterion on every case, in file order, and aggregates the scores.
+
+Numbers stay unrounded here, so the pass check sees 99.999 as less than 100; the
+renderers round for display.
+"""
 
 from __future__ import annotations
 
@@ -40,7 +44,7 @@ def grade(
         pass_score=pass_score,
         criteria=tuple(weights),
         results=tuple(results),
-        overall=round(sum(totals) / len(totals), 1) if totals else None,
+        overall=sum(totals) / len(totals) if totals else None,
         complete=all(s.status is Status.OK for r in results for s in r.scores),
         calls=usage.calls,
         input_tokens=usage.input_tokens,
@@ -53,7 +57,7 @@ def _total(scores: Sequence[Score], weights: dict[str, float]) -> float | None:
     if not graded:
         return None
     weight = sum(w for w, _ in graded)
-    return round(100 * sum(w * value for w, value in graded) / weight, 1)
+    return 100 * sum(w * value for w, value in graded) / weight
 
 
 def _excerpt(answer: str) -> str:
